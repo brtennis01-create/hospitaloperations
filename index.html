@@ -3454,8 +3454,8 @@ function swapName(c){ return (SWAP_ROSTER[c]&&SWAP_ROSTER[c].name)||c; }
 
 // --- color map for the xlsx parser (hex, FF-alpha stripped, uppercase) ---
 const SWAP_COLORS = {
-  GREEN_DAY:['92D050','9CF043'], MEM_DAY:['CD9DE0'], FLEX:['FFFF00'],
-  PM_EARLY:['00B0F0'], PM_LATE:['00B050'], PM_MEM:['FF0DE3','FF21FB'], HS_MEM:['7030A0']
+  GREEN_DAY:['92D050','9CF043'], MEM_DAY:['CD9DE0','E49EDD'], FLEX:['FFFF00'],
+  PM_EARLY:['00B0F0'], PM_LATE:['00B050'], PM_MEM:['FF0DE3','FF21FB','FFC000','3399FF','00B0F0'], HS_MEM:['7030A0']
 };
 let swapInited=false, swapAdminUnlocked=false, swapParsed=null;
 
@@ -3549,11 +3549,17 @@ function swapParseWorkbook(buf){
   const ws=wb.Sheets['complete schedule'];
   if(!ws){ out.innerHTML='<div class="res no"><h3>\u2717 Tab not found</h3><p>Could not find a tab named \u201ccomplete schedule\u201d. Nothing saved.</p></div>'; return; }
   const range=XLSX.utils.decode_range(ws['!ref']);
-  const HDR=16; // row 17 (0-indexed 16) = provider initials
+  // locate the provider-initials header row: the row just above the first real date in column B
+  // (works whether the sheet has a 16-row header block or the initials sit in row 1)
+  let firstData=-1;
+  for(let r=0;r<=range.e.r;r++){ const dc=ws[XLSX.utils.encode_cell({r:r,c:1})]; if(dc){ let isD=false; if(dc.t==='d'&&dc.v instanceof Date) isD=true; else if(typeof dc.v==='number'&&dc.v>20000&&dc.v<80000) isD=true; if(isD){ firstData=r; break; } } }
+  if(firstData<1){ out.innerHTML='<div class="res no"><h3>✗ Dates not found</h3><p>Could not locate the schedule dates in column B. Nothing saved.</p></div>'; return; }
+  const rowFill=(r)=>{ let n=0; for(let c=2;c<=57;c++){ const cl=ws[XLSX.utils.encode_cell({r:r,c:c})]; if(cl&&cl.v!=null&&String(cl.v).trim()) n++; } return n; };
+  let HDR=firstData-1; while(HDR>0 && rowFill(HDR)<5) HDR--;
   const prov={};
   for(let c=2;c<=57;c++){ const a=XLSX.utils.encode_cell({r:HDR,c:c}); const cell=ws[a]; if(cell&&cell.v&&String(cell.v).trim()) prov[c]=String(cell.v).trim(); }
   const shifts=[]; let dates=new Set(); const bad={};
-  for(let R=17;R<=range.e.r;R++){
+  for(let R=firstData;R<=range.e.r;R++){
     const dcell=ws[XLSX.utils.encode_cell({r:R,c:1})];
     let d=null;
     if(dcell){
