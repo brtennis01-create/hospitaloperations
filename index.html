@@ -3518,12 +3518,27 @@ function swapColorOf(cell){
   }
   return null;
 }
+// Is this fill a "Green site" color? Green cells are green-dominant (92D050, 00B050, 3B7D23, 9CF043…);
+// Memorial cells are purple/magenta/gold/blue (E59EDD, E49EDD, 7030A0, FFC000, 3399FF, 00B0F0…). This
+// color-family test is what makes site detection survive palette drift between exports (e.g. a theme color
+// resolving to E59EDD one month and E49EDD the next) instead of needing an exact hex on a hardcoded list.
+function swapIsGreenish(hex){
+  if(!hex||hex.length<6) return false;
+  const r=parseInt(hex.slice(0,2),16), g=parseInt(hex.slice(2,4),16), b=parseInt(hex.slice(4,6),16);
+  if([r,g,b].some(isNaN)) return false;
+  return g>r && g>b;
+}
+// Decide site: an explicit hex match wins; otherwise fall back to the color-family test.
+function swapSite(col,memList,greenList){
+  if(col){ if(memList&&memList.indexOf(col)>=0) return 'Memorial'; if(greenList&&greenList.indexOf(col)>=0) return 'Green'; }
+  return swapIsGreenish(col) ? 'Green' : 'Memorial';
+}
 function swapClassify(text,col){
   const t=text.trim().toLowerCase(), C=SWAP_COLORS;
   const inc=(arr)=>arr.indexOf(col)>=0;
-  if(t==='day'){ if(inc(C.FLEX)) return['flex',null]; if(inc(C.MEM_DAY)) return['day','Memorial']; return['day','Green']; }
-  if(t==='pm'){ if(inc(C.PM_MEM)) return['pm','Memorial']; if(inc(C.PM_EARLY)) return['pm','Green']; if(inc(C.PM_LATE)) return['pm','Green']; return['pm','Green']; }
-  if(t==='hs'){ if(inc(C.HS_MEM)) return['hs','Memorial']; return['hs','Green']; }
+  if(t==='day'){ if(inc(C.FLEX)) return['flex',null]; return['day', swapSite(col,C.MEM_DAY,C.GREEN_DAY)]; }
+  if(t==='pm'){ return['pm', swapSite(col,C.PM_MEM,C.PM_LATE)]; }
+  if(t==='hs'){ return['hs', swapSite(col,C.HS_MEM,null)]; }
   if(t==='jeop') return['jeop',null];
   if(t==='flex') return['flex',null];
   if(t.indexOf('surge')===0) return['surge',null];
@@ -3545,11 +3560,30 @@ function swapHandleFile(ev){
   });
 }
 
+// self-correct a wrong-year export: if the weekday name in column A disagrees with the date in column B,
+// shift the year to the nearest year where the weekday matches. Fixes AMION exports stamped with the prior
+// year (e.g. a 2027 schedule exported with 2026 dates). A correct export is left untouched.
+function swapFixYear(iso, labelCell){
+  if(!labelCell||labelCell.v==null) return iso;
+  const WDAY=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  const want=WDAY.indexOf(String(labelCell.v).trim().toLowerCase());
+  if(want<0) return iso;
+  const p=iso.split('-').map(Number), m=p[1], dd=p[2];
+  const wd=(yy)=>new Date(Date.UTC(yy,m-1,dd)).getUTCDay();
+  if(wd(p[0])===want) return iso;
+  for(const off of [1,-1,2,-2,3,4,5,6,-3,-4,-5,-6,11,-11,28,-28]){ if(wd(p[0]+off)===want) return (p[0]+off)+'-'+String(m).padStart(2,'0')+'-'+String(dd).padStart(2,'0'); }
+  return iso;
+}
 function swapParseWorkbook(buf){
   const out=document.getElementById('swap-parse');
   const wb=XLSX.read(new Uint8Array(buf),{type:'array',cellStyles:true});
-  const ws=wb.Sheets['complete schedule'];
-  if(!ws){ out.innerHTML='<div class="res no"><h3>\u2717 Tab not found</h3><p>Could not find a tab named \u201ccomplete schedule\u201d. Nothing saved.</p></div>'; return; }
+  // pick the schedule worksheet automatically: prefer a tab named "complete schedule",
+  // otherwise the sheet with the most real dates in column B (so a raw "Sheet1" export uploads with no renaming)
+  const sheetDateCount=(sh)=>{ if(!sh||!sh['!ref']) return 0; const rr=XLSX.utils.decode_range(sh['!ref']); let n=0; for(let r=0;r<=rr.e.r;r++){ const cc=sh[XLSX.utils.encode_cell({r:r,c:1})]; if(cc){ if(cc.t==='d'&&cc.v instanceof Date) n++; else if(typeof cc.v==='number'&&cc.v>20000&&cc.v<80000) n++; } } return n; };
+  let ws=null; const namedTab=wb.SheetNames.find(n=>String(n).trim().toLowerCase()==='complete schedule');
+  if(namedTab){ ws=wb.Sheets[namedTab]; }
+  else { let best=0; wb.SheetNames.forEach(n=>{ const dc=sheetDateCount(wb.Sheets[n]); if(dc>best){ best=dc; ws=wb.Sheets[n]; } }); }
+  if(!ws){ out.innerHTML='<div class="res no"><h3>\u2717 No schedule sheet found</h3><p>No worksheet had a recognizable date column. Nothing saved.</p></div>'; return; }
   const range=XLSX.utils.decode_range(ws['!ref']);
   // locate the provider-initials header row: the row just above the first real date in column B
   // (works whether the sheet has a 16-row header block or the initials sit in row 1)
@@ -3569,6 +3603,7 @@ function swapParseWorkbook(buf){
       else if(typeof dcell.v==='number'){ const dt=XLSX.SSF.parse_date_code(dcell.v); if(dt) d=dt.y+'-'+String(dt.m).padStart(2,'0')+'-'+String(dt.d).padStart(2,'0'); }
     }
     if(!d) continue;
+    d=swapFixYear(d, ws[XLSX.utils.encode_cell({r:R,c:0})]);
     for(const c in prov){
       const cell=ws[XLSX.utils.encode_cell({r:R,c:+c})];
       if(!cell||cell.v==null||String(cell.v).trim()==='') continue;
