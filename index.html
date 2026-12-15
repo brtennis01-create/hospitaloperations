@@ -784,13 +784,23 @@ Bedside rounding highly encouraged.</p></div>
         <div class="sq">&#x2460; Exceptions &mdash; we do NOT serve as primary team</div>
         <div class="sd">If any of these apply, the patient is not ours as primary (a subspecialty consult may still be appropriate).</div>
         <div class="crow"><input type="checkbox" id="ex1"><label for="ex1">&ldquo;Pure CT&rdquo; surgery patient (pre-op or post-op)</label></div>
-        <div class="crow"><input type="checkbox" id="ex2"><label for="ex2">STEMI</label></div>
-        <div class="crow"><input type="checkbox" id="ex3"><label for="ex3">LVAD</label></div>
         <div class="crow"><input type="checkbox" id="ex4"><label for="ex4">Pregnant, &#x2265; 20 weeks gestational age</label></div>
         <div class="crow"><input type="checkbox" id="ex5"><label for="ex5">Postpartum, readmitted for a pregnancy-related complication</label></div>
         <div class="crow"><input type="checkbox" id="bbx"><label for="bbx">Bounce-back previously managed predominantly by <b>Ximed</b> hospitalists</label></div>
 
-        <div class="sq" style="margin-top:16px">&#x2461; Do we serve this patient? &mdash; any one qualifies</div>
+        <div class="sq" style="margin-top:16px">&#x2461; Cardiology &mdash; Cardiology admits (call the fellow-on-call)</div>
+        <div class="sd">Per the Cardiology co-management agreement, the cardiology fellow-on-call admits these to ensure timely specialty care.</div>
+        <div class="crow"><input type="checkbox" id="cx1"><label for="cx1">STEMI / STEMI equivalent &mdash; <b>call Code STEMI</b></label></div>
+        <div class="crow"><input type="checkbox" id="cx2"><label for="cx2">NSTEMI (deemed not type 2), or unstable angina with EKG abnormalities and/or active chest pain possibly needing immediate intervention</label></div>
+        <div class="crow"><input type="checkbox" id="cx3"><label for="cx3">LVAD admitted for a <b>device-related</b> issue (bleeding, worsening heart failure, anticoagulation, pre-op cardiac eval/clearance, or onsite hospitalist lacks sufficient expertise)</label></div>
+        <div class="crow"><input type="checkbox" id="cx4"><label for="cx4">Unstable arrhythmia, including an ICD patient admitted after device activation</label></div>
+        <div class="crow"><input type="checkbox" id="cx5"><label for="cx5">Complication of a recent cardiac procedure (pacemaker/device, EP ablation, TAVR, etc.)</label></div>
+        <div class="crow"><input type="checkbox" id="cx6"><label for="cx6">Recent TAVR &mdash; unless the admission is not cardiac-related</label></div>
+        <div class="crow"><input type="checkbox" id="cx7"><label for="cx7">Accepted by Cardiology for tertiary cardiology evaluation / care</label></div>
+        <div class="crow"><input type="checkbox" id="cx8"><label for="cx8">Hemodynamically unstable cardiology patient, and/or requiring ICU admission</label></div>
+        <div class="crow"><input type="checkbox" id="cx9"><label for="cx9">Admitted <b>for</b> a cardiac procedure (cath / EP / device implant or revision)</label></div>
+
+        <div class="sq" style="margin-top:16px">&#x2462; Do we serve this patient? &mdash; any one qualifies</div>
         <div class="sd">Each item below is an independent reason the patient is attributed to our service.</div>
         <div class="crow"><input type="checkbox" id="in1"><label for="in1">Has an <b>SCMG or Scripps Coastal</b> primary care physician (referred for admission or consult)</label></div>
         <div class="crow"><input type="checkbox" id="in2"><label for="in2">Referred for admission or consult by an <b>SCMG subspecialist</b></label></div>
@@ -978,13 +988,18 @@ function show(name) {
 // ── ACCEPT FROM ED — patient attribution ──
 function edCheck(){
   const ck=id=>{const e=document.getElementById(id);return e&&e.checked;};
-  const exMap=[['ex1','“Pure CT” surgery (pre-/post-op)'],['ex2','STEMI'],['ex3','LVAD'],['ex4','Pregnant ≥ 20 weeks gestation'],['ex5','Postpartum readmit for a pregnancy-related complication']];
+  const exMap=[['ex1','“Pure CT” surgery (pre-/post-op)'],['ex4','Pregnant ≥ 20 weeks gestation'],['ex5','Postpartum readmit for a pregnancy-related complication']];
+  const cxMap=[['cx1','STEMI / STEMI equivalent (Code STEMI)'],['cx2','NSTEMI (not type 2) or unstable angina with EKG abnormalities / active chest pain'],['cx3','LVAD device-related issue'],['cx4','Unstable arrhythmia (incl. ICD after device activation)'],['cx5','Complication of a recent cardiac procedure (pacemaker/device, EP ablation, TAVR)'],['cx6','Recent TAVR (unless non-cardiac admission)'],['cx7','Accepted by Cardiology for tertiary cardiology care'],['cx8','Hemodynamically unstable cardiology patient and/or requiring ICU'],['cx9','Admitted for a cardiac procedure (cath / EP / device)']];
+  const cx=cxMap.filter(x=>ck(x[0])).map(x=>x[1]);
   const ex=exMap.filter(x=>ck(x[0])).map(x=>x[1]);
   const ximed=ck('bbx');
   const inMap=[['in1','SCMG or Scripps Coastal PCP'],['in2','referred by an SCMG subspecialist'],['in2a','has an SCMG subspecialist who will be actively involved'],['in3','called out of ICU by the SCMG trauma team'],['in4','called out of ICU by SCMG/Ximed ICU team with an SCMG PCP or pertinent SCMG subspecialist'],['in5','referred by SCMG TACS/trauma surgeons'],['in6','transferred from a Scripps Clinic urgent care'],['in7','transferred from Scripps Green Hospital'],['bbs','bounce-back previously managed predominantly by SCMG']];
   const inc=inMap.filter(x=>ck(x[0])).map(x=>x[1]);
   const el=document.getElementById('edres'); let html;
-  if(ex.length){
+  if(cx.length){
+    const stemi=ck('cx1');
+    html=`<div class="res no"><h3>&#x2192; Cardiology is primary &mdash; call the cardiology fellow-on-call</h3><p>${stemi?'<strong>STEMI / STEMI equivalent — activate Code STEMI.</strong> ':''}Under the cardiology co-management agreement, the fellow-on-call admits for: ${cx.join('; ')}.\n\nThe cardiology fellow-on-call accepts the admission to ensure timely specialty care. The hospitalist provides consultation for active medical issues if requested.${inc.length?`\n\nNote: an SCMG attribution criterion also applies (${inc.join('; ')}), but these conditions are admitted by Cardiology.`:''}</p></div>`;
+  } else if(ex.length){
     html=`<div class="res no"><h3>✗ Not ours as primary team</h3><p>Named carve-out: ${ex.join('; ')}.\n\nSCMG Hospital Medicine does not formally serve as primary team for this. A subspecialty consult may still be appropriate — confirm the admitting service with the ED.${inc.length?`\n\nNote: an inclusion criterion also applies (${inc.join('; ')}), but the exception governs the primary-team question.`:''}</p></div>`;
   } else if(ximed){
     html=`<div class="res no"><h3>✗ Attributed to Ximed (bounce-back)</h3><p>Patients previously managed predominantly by Ximed hospitalists are attributed to Ximed.${inc.length?` Even with an inclusion criterion checked, bounce-back attribution follows the prior managing group.`:''}</p></div>`;
@@ -996,7 +1011,7 @@ function edCheck(){
   el.innerHTML=html; el.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function edReset(){
-  ['ex1','ex2','ex3','ex4','ex5','bbx','in1','in2','in2a','in3','in4','in5','in6','in7','bbs'].forEach(id=>{const e=document.getElementById(id);if(e)e.checked=false;});
+  ['ex1','ex4','ex5','bbx','cx1','cx2','cx3','cx4','cx5','cx6','cx7','cx8','cx9','in1','in2','in2a','in3','in4','in5','in6','in7','bbs'].forEach(id=>{const e=document.getElementById(id);if(e)e.checked=false;});
   const r=document.getElementById('edres'); if(r) r.innerHTML='';
 }
 
@@ -1407,7 +1422,7 @@ SERVICE ATTRIBUTION:
 ORTHOPEDICS Green: Acute/fragility fractures → Hospitalist PRIMARY (ortho consult). Elective surgery → Ortho PRIMARY. Within 90 days post-op surgical complication (wound infection, abscess, needs OR) → Ortho PRIMARY. Post-op non-surgical issue (PE, pneumonia, AKI, stroke, cellulitis, UTI) → Hospitalist PRIMARY. POD 30-60 joint infection → grey area, discuss with on-call orthopedist.
 ORTHOPEDICS Memorial: Elective with Dr. Jeffrey Smith → Ortho PRIMARY. All others including fractures, joint infections, post-op complications → Hospitalist PRIMARY. No formal co-management agreement with other Memorial ortho groups.
 BMT/ONCO (Green): BMT PRIMARY: leukemia/lymphoma/myeloma treatment, within 3 months of stem cell transplant, CAR-T within 8 weeks, recently d/c from BMT with complex/progressive disease. Hospitalist PRIMARY: neutropenic fever, non-hematologic issues, scheduled chemo (hospitalist attending of record once H/O signs order set), transplant >3 months with non-hematologic issue.
-CARDIOLOGY (Memorial): Cardiology PRIMARY: STEMI (Code STEMI), NSTEMI (not type 2)/unstable angina with EKG changes, LVAD, unstable arrhythmia/ICD activation, complications of recent cardiac procedures, hemodynamically unstable. Hospitalist PRIMARY: stable CHF, stable AF with RVR, post-TAVR non-cardiac issue.
+CARDIOLOGY (Memorial) — co-management agreement. Cardiology ADMITS (fellow-on-call, for timely care): STEMI (Code STEMI); NSTEMI (not type 2) or unstable angina with EKG abnormalities / active chest pain possibly needing immediate intervention; LVAD device-related issues; unstable arrhythmia incl. ICD after activation; complications of a recent cardiac procedure (pacemaker/device, EP ablation, TAVR); recent TAVR unless non-cardiac; accepted by Cardiology for tertiary care; hemodynamically unstable and/or requiring ICU; admitted FOR a cardiac procedure (cath/EP/device). Hospitalist PRIMARY: stable CHF, stable AF with RVR, post-TAVR non-cardiac issue; hospitalists admit cardiology problems not listed, cardiology consults if requested. Roles: cardiology owns arrhythmias, LVAD/device, chest pain with EKG abnormalities; hospitalist owns non-cardiac meds/orders incl. electrolytes, other consults, general care. Communicate order changes in real time; reconcile discharge meds. Nursing calls: cardiologist for arrhythmia / LVAD-device / chest pain with significant EKG change; hospitalist for general and admission orders and all else.
 VASCULAR (Green): Vascular PRIMARY: acute limb ischemia, <30 days post-op complications. Hospitalist PRIMARY: chronic PAD/rest pain, >30 days post-op non-surgical complication, dialysis complications.
 GENERAL SURGERY Green: Uncomplicated appendicitis (medically simple) → GSURG PRIMARY. Straightforward cholecystitis 6am-9pm → GSURG PRIMARY; 9pm-6am → Hospitalist PRIMARY (transfer to GSURG morning). Complex biliary/SBO/diverticulitis → Hospitalist PRIMARY (GSURG consult only if attending deems necessary). Post-op medical complication → Hospitalist PRIMARY. Post-op surgical complication → GSURG PRIMARY.
 GENERAL SURGERY Memorial: Hospitalist PRIMARY for appendicitis, cholecystitis, diverticulitis, SBO (surgical groups don't maintain admitting service).
@@ -1764,7 +1779,15 @@ function renderGuided() {
   if (gS.specialty==='cardio' && gS.step===1) {
     c.innerHTML=`<p class="rq">Cardiology → Scripps Memorial</p>
     <p class="rd">Most cardiology patients go to Memorial. New-onset heart failure → always Memorial. Only mild established CHF may consider Green.</p>
-    <button class="rbtn" onclick="gS.step=2;renderGuided()">Continue ↗</button>`;
+    <button class="rbtn" onclick="gS.step=2;renderGuided()">Continue ↗</button>
+    <details style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;font-size:13px;color:#1a3a7a;padding:6px 0">View full Cardiology co-management agreement</summary>
+    <div class="nbox" style="margin-top:8px;line-height:1.7;font-size:13px">
+    <strong>Cardiology admits (fellow-on-call, for timely care):</strong> STEMI / STEMI equivalent (Code STEMI); NSTEMI (not type 2) or unstable angina with EKG abnormalities / active chest pain possibly needing immediate intervention; LVAD device-related issues; unstable arrhythmias incl. ICD after activation; complications of a recent cardiac procedure (pacemaker/device, EP ablation, TAVR); recent TAVR unless non-cardiac; patients accepted by Cardiology for tertiary care; hemodynamically unstable and/or ICU; and patients admitted FOR a cardiac procedure (cath / EP / device). Hospitalists admit cardiology problems not listed; Cardiology consults if requested. Hospitalists may ask the ED to call the cardiology fellow-on-call for a stat consult. Cardiology bridges admissions when hospitalist capacity is short, and provides NP help with co-managed discharges.<br><br>
+    <strong>Communications:</strong> daily plan-of-care communication on co-managed patients; all new recommendations / order changes communicated in real time (phone or text) to avoid duplicative or contradicting orders; reconcile recommended discharge-medication lists.<br><br>
+    <strong>Roles &amp; responsibilities:</strong> Cardiology owns arrhythmias, LVAD / device issues, and chest pain with EKG abnormalities. Hospitalist owns all non-cardiac medications and orders (including electrolyte replacement), requesting any and all other consults, and general care issues.<br><br>
+    <strong>Nursing calls on co-managed patients:</strong> call the <strong>cardiologist</strong> for arrhythmia, LVAD / device issues, or chest pain with a significant EKG abnormality; call the <strong>hospitalist</strong> for general and admission orders, all other orders and questions, and case-management communication.<br><br>
+    <strong>Quality-of-care issues:</strong> discuss with Division Heads / Section Chiefs. Safe patient care comes first — do not delay care to troubleshoot. <strong>Attribution:</strong> applies to patients with an SCMG cardiologist or accepted by an SCMG cardiologist, regardless of insurance.
+    </div></details>`;
     return;
   }
   if (gS.specialty==='cardio' && gS.step===2) {
@@ -1772,6 +1795,7 @@ function renderGuided() {
     <button class="rbtn" onclick="gV('specialty','→ Cardiology PRIMARY — Code STEMI','STEMI or STEMI equivalent: activate Code STEMI. Cardiology is primary.','')">STEMI / STEMI equivalent</button>
     <button class="rbtn" onclick="gV('specialty','→ Cardiology PRIMARY','NSTEMI (not type 2) with rising troponins, or unstable angina with EKG changes / active chest pain possibly needing urgent intervention → Cardiology fellow on-call accepts the admission.','')">NSTEMI or unstable angina with EKG changes</button>
     <button class="rbtn" onclick="gV('specialty','→ Cardiology PRIMARY','LVAD, unstable arrhythmias, ICD activation, complications of recent cardiac procedures (pacemaker, EP ablation, TAVR), hemodynamically unstable cardiac patients → Cardiology primary.','')">LVAD, unstable arrhythmia, ICD fired, recent cardiac procedure complication</button>
+    <button class="rbtn" onclick="gV('specialty','→ Cardiology PRIMARY','Patient accepted by Cardiology for tertiary cardiology evaluation/care, or admitted FOR a cardiac procedure (cath / EP / device implant or revision) → Cardiology admits. Hospitalist consults for active medical issues if requested.','')">Accepted by Cardiology / admitted for a cardiac procedure</button>
     <button class="rbtn" onclick="gV('primary','✓ Hospitalist PRIMARY','Stable CHF exacerbation → Hospitalist primary, cardiology consult if needed.','New-onset heart failure must go to Memorial. Only mild established CHF may be considered for Green.')">CHF exacerbation (stable, established)</button>
     <button class="rbtn" onclick="gV('primary','✓ Hospitalist PRIMARY','Hemodynamically stable AF with RVR → Hospitalist primary. Cardiology available for consult.','')">AF with RVR (hemodynamically stable)</button>
     <button class="rbtn" onclick="gV('primary','✓ Hospitalist PRIMARY (Cardiology consult)','Post-TAVR admission where issue is not cardiac-procedure related → Hospitalist primary with cardiology consulting.','')">Post-TAVR, non-cardiac reason for admission</button>`;
