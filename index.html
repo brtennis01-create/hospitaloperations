@@ -162,7 +162,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Daytime surge
     </div>
     <div class="nav-item" id="nav-pm" onclick="show('pm')">
-      <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> PM surge trial
+      <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Extra PM
     </div>
     <div class="nav-item" id="nav-sched" onclick="show('sched')">
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Schedule
@@ -621,7 +621,7 @@ Bedside rounding highly encouraged.</p></div>
           <em style="color:#888;font-size:11px">Tip: tap a chip to try a common question first.</em>
         </div>
         <div class="nbox" style="margin-bottom:8px">
-          <strong>☀️ Daytime surge &amp; 🌙 PM surge trial</strong><br>
+          <strong>☀️ Daytime surge &amp; 🌙 Extra PM</strong><br>
           Step-by-step calculators that walk you through the exact surge algorithm. Enter your numbers and get a yes/no with the math shown. Use these when deciding whether to call in surge — they remove the guesswork.
         </div>
         <div class="nbox" style="margin-bottom:8px">
@@ -691,7 +691,7 @@ Bedside rounding highly encouraged.</p></div>
               <option>Patient routing — Guided flow</option>
               <option>Patient routing — Describe patient</option>
               <option>Daytime surge calculator</option>
-              <option>PM surge calculator</option>
+              <option>Extra PM</option>
               <option>Onboarding</option>
             </select>
           </div>
@@ -763,9 +763,16 @@ Bedside rounding highly encouraged.</p></div>
 
     <!-- PM SURGE -->
     <div class="panel" id="panel-pm">
-      <div class="ph"><h1>PM surge trial (starts 6/16/26)</h1><button class="reset-btn" onclick="resetPM()">↺ Restart</button></div>
-      <div class="sscroll" id="pc"></div>
-      <div class="pfoot">⏰ Call-in window: 5:00 PM – 8:00 PM · Last admit 9:00 PM · Shift ends 10:00 PM</div>
+      <div class="ph"><h1>Extra PM</h1></div>
+      <div class="sscroll">
+        <div class="res info"><h3>Extra PM — pilot 12/15/26 – 3/1/27</h3><p>A volunteer PM shift, Monday–Friday. When staffed it replaces PM surge for the evening and shows up as <strong>Extra PM</strong> on AMION. If no volunteer is scheduled that day, PM surge rules apply as normal.</p></div>
+        <div class="sq" style="margin-top:14px">The shift</div>
+        <div class="sd">• Monday–Friday · 6:00 PM – 12:00 AM<br>• $2,200 / shift · no pager<br>• Max 5 admits · last admit 11:00 PM<br>• Admits without residents · target the simplest admits</div>
+        <div class="sq" style="margin-top:14px">Which site each evening</div>
+        <div class="sd">• Admits at <strong>either site, but not both</strong> in one evening.<br>• Site chosen at <strong>5:30 PM</strong> by the Green PM + LJ PM2 — total admits ÷ admitters.<br>• PM capacity: Green 8 · Memorial 16.<br>• Shift extension is still available even with Extra PM on site.<br>• Tie → non-teach site.</div>
+        <div class="sq" style="margin-top:14px">Cross-cover</div>
+        <div class="sd">• Covers <strong>Memorial cross-cover 8:00 PM – 12:00 AM</strong>; the nocturnist takes over at midnight.<br>• If admitting at Green, OK to cross-cover Memorial remotely.<br>• Contact the onsite PM or nocturnist for anything needing in-person eyes.<br>• If done for the shift, OK to finish cross-cover remotely.</div>
+      </div>
     </div>
 
     <!-- ACCEPT FROM ED (patient attribution) -->
@@ -961,7 +968,6 @@ function show(name) {
     document.getElementById('nav-'+n).className = 'nav-item'+(n===name?' active':'');
   });
   if (name==='day') renderDay();
-  if (name==='pm') renderPM();
   if (name==='route') renderGuided();
   if (name==='sched') initSchedule();
   if (name==='flex') initFlex();
@@ -2116,95 +2122,6 @@ function checkPrereqs(){
   }
   dS.step=3;renderDay();
 }
-
-
-
-// ══ PM SURGE ══
-let pS={step:0,site:null,time:null};
-function resetPM(){pS={step:0,site:null,time:null};renderPM();}
-function renderPM(){
-  const c=document.getElementById('pc');c.innerHTML='';
-  if(pS.step===0){
-    // Day-of-week banner
-    const dow = new Date().getDay(); // 0=Sun,1=Mon,2=Tue,3=Wed,4=Thu,5=Fri,6=Sat
-    const dowName = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dow];
-    const post = postSwitch();
-    const isExtraPMDay = post ? (dow >= 1 && dow <= 5) : (dow >= 1 && dow <= 3);
-    const isThurFri = (dow === 4 || dow === 5);
-    const isWeekend = (dow === 0 || dow === 6);
-    const extraSite = post ? 'either site (chosen at 5:30 PM)' : 'Memorial';
-    const extraDays = post ? 'Monday–Friday' : 'Monday–Wednesday';
-    let extraPMWarning = '';
-    if (isExtraPMDay) {
-      extraPMWarning = `<div class="res warn" style="margin-bottom:12px"><h3>&#x26A0;&#xFE0F; Check AMION for Extra PM first</h3><p>Today is <strong>${dowName}</strong>. Before calling in PM surge, check AMION to see if an <strong>Extra PM shift</strong> is already scheduled at ${extraSite}.\n\nIf Extra PM is staffed, it handles admits collaboratively — PM surge is not needed.\n\nOnly proceed with PM surge below if <strong>no Extra PM volunteer</strong> is showing on AMION today.</p></div>`;
-    } else if (!post && isThurFri) {
-      extraPMWarning = `<div class="res info" style="margin-bottom:12px"><h3>&#x2139;&#xFE0F; No Extra PM today (${dowName})</h3><p>Extra PM is only available ${extraDays}. PM surge rules apply as normal today.</p></div>`;
-    } else if (isWeekend) {
-      extraPMWarning = `<div class="res info" style="margin-bottom:12px;background:#f5f5f3;border-color:#ccc"><h3 style="color:#555">Today is ${dowName} — no Extra PM or PM surge available</h3><p style="color:#666">PM surge and Extra PM are weekday-only. Neither is available on weekends.</p></div>`;
-    }
-    if (isWeekend) {
-      c.innerHTML = extraPMWarning;
-      return;
-    }
-    c.innerHTML=extraPMWarning+`<p class="sq">What time are you checking?</p><p class="sd">PM Surge is Monday–Friday only. Call-in window is 5:00 PM – 8:00 PM. Shift ends 10pm, last admit 9pm.</p>
-    <button class="obtn" onclick="pS.time='5pm';pS.step=1;renderPM()">At 5:00 PM (on the dot)</button>
-    <button class="obtn" onclick="pS.time='after5';pS.step=1;renderPM()">After 5:00 PM but before 8:00 PM</button>
-    <button class="obtn" onclick="pmOOW()">After 8:00 PM or before 5:00 PM</button>`;
-    return;
-  }
-  if(pS.step===1){
-    c.innerHTML=`<p class="sq">Which site?</p>
-    <button class="obtn" onclick="pS.site='lj';pS.step=2;renderPM()">🏨 La Jolla / Scripps Memorial — has priority</button>
-    <button class="obtn" onclick="pS.site='green';pS.step=2;renderPM()">🏥 Scripps Green — must check LJ first</button>`;
-    return;
-  }
-  if(pS.step===2&&pS.site==='lj'){
-    const thr=pS.time==='5pm'?7:8;
-    c.innerHTML=`<p class="sq">How many admits does LJ PM have?</p>
-    <p class="sd">${pS.time==='5pm'?'At 5:00 PM: LJ qualifies with 7 or more admits.':'After 5:00 PM and before 8:00 PM: LJ qualifies with 8 or more admits.'}</p>
-    <div class="nr"><label>LJ PM admits so far</label><input type="number" id="pm-lj" min="0" placeholder="e.g. 8"></div>
-    <button class="gbtn" onclick="calcLJ(${thr})">Calculate ↗</button>`;
-    return;
-  }
-  if(pS.step===2&&pS.site==='green'){
-    c.innerHTML=`<p class="sq">Has LJ been checked first?</p>
-    <p class="sd">LJ always has priority. Confirm with the LJ PM hospitalist before activating Green PM Surge.</p>
-    <button class="obtn" onclick="pS.step=3;renderPM()">Yes — confirmed with LJ PM hospitalist</button>
-    <button class="obtn" onclick="document.getElementById('pc').innerHTML='<div class=\\'res warn\\'><h3>⚠ Check LJ first</h3><p>Contact the LJ PM hospitalist to confirm they do not meet PM Surge criteria before activating Green.</p></div><button class=\\'reset-btn\\' style=\\'margin-top:8px\\' onclick=\\'resetPM()\\'>↺ Restart</button>'">No — haven't checked yet</button>`;
-    return;
-  }
-  if(pS.step===3&&pS.site==='green'){
-    c.innerHTML=`<p class="sq">Does LJ meet PM Surge criteria?</p>
-    <button class="obtn" onclick="document.getElementById('pc').innerHTML='<div class=\\'res no\\'><h3>✗ Green PM Surge not available</h3><p>LJ has priority and is activating PM Surge. Green may not activate.</p></div><button class=\\'reset-btn\\' style=\\'margin-top:8px\\' onclick=\\'resetPM()\\'>↺ Start over</button>'">LJ qualifies — they are activating PM Surge</button>
-    <button class="obtn" onclick="pS.step=4;renderPM()">LJ does NOT qualify — check Green census</button>`;
-    return;
-  }
-  if(pS.step===4&&pS.site==='green'){
-    c.innerHTML=`<p class="sq">Calculate Green PM census</p>
-    <p class="sd">Ortho patients count as 0.5. Green qualifies if PM census ≥ 16 by 8:00 PM.</p>
-    <div class="nr"><label>Non-ortho PM patients at Green</label><input type="number" id="g-no" min="0" placeholder="e.g. 12"></div>
-    <div class="nr"><label>Ortho PM patients at Green</label><input type="number" id="g-o" min="0" placeholder="e.g. 6"></div>
-    <button class="gbtn" onclick="calcGreenPM()">Calculate ↗</button>`;
-    return;
-  }
-}
-function pmOOW(){document.getElementById('pc').innerHTML=`<div class="res no"><h3>✗ Outside call-in window</h3><p>PM Surge can only be called in between 5:00 PM and 8:00 PM.\n\nIf getting busy after the window closes (e.g. 4 admits at 8 PM), you may request a shift extension instead.</p></div><button class="reset-btn" style="margin-top:8px" onclick="resetPM()">↺ Restart</button>`;}
-function calcLJ(thr){
-  const a=parseInt(document.getElementById('pm-lj').value)||0,ok=a>=thr;
-  document.getElementById('pc').innerHTML=`<div class="res ${ok?'yes':'no'}"><h3>${ok?'✓ LJ PM Surge approved':'✗ LJ PM Surge criteria not met'}</h3><p>${ok?'LJ meets the threshold. PM Surge may be activated.':'LJ does not meet the threshold. PM Surge cannot be activated at this time.'}</p></div>
-  <div class="mbox">LJ PM admits: ${a}\nThreshold: ${thr} (${pS.time==='5pm'?'at 5:00 PM':'after 5 PM, before 8:00 PM'})\n${a} ${ok?'≥':'<'} ${thr}  →  ${ok?'Qualifies':'Does not qualify'}</div>
-  ${ok?`<div class="res info"><h3>Reminders</h3><p>• Non-teach admits only\n• Min 3, expected 4, max 5 admits\n• Called in at 7 PM or later: max 3 (unless surge agrees to more)\n• Last admit by 9:00 PM · Shift ends 10:00 PM\n• Standby: $500 · $250 per patient seen\n• PM hospitalist still sees ≥ 8 patients\n• PM hospitalist prioritizes lower complexity admits to surge\n• Ask surge how many patients they are willing to see\n• Surge cross-covers own patients until 10 PM</p></div>`:''}
-  <button class="reset-btn" style="margin-top:8px" onclick="resetPM()">↺ Start over</button>`;
-}
-function calcGreenPM(){
-  const no=parseInt(document.getElementById('g-no').value)||0,o=parseInt(document.getElementById('g-o').value)||0;
-  const cen=no+(o*0.5),ok=cen>=16;
-  document.getElementById('pc').innerHTML=`<div class="res ${ok?'yes':'no'}"><h3>${ok?'✓ Green PM Surge approved':'✗ Green PM Surge criteria not met'}</h3><p>${ok?'Green PM census meets threshold. PM Surge may be activated.':'Green PM census is below 16. PM Surge cannot be activated.'}</p></div>
-  <div class="mbox">Non-ortho PM patients: ${no} × 1.0 = ${no}\nOrtho PM patients:    ${o} × 0.5 = ${(o*0.5).toFixed(1)}\n──────────────────────────\nGreen PM census: ${cen.toFixed(1)}\nThreshold: 16\n${cen.toFixed(1)} ${ok?'≥':'<'} 16  →  ${ok?'Qualifies':'Does not qualify'}</div>
-  ${ok?`<div class="res info"><h3>Reminders</h3><p>• Non-teach admits only\n• Min 3, expected 4, max 5 admits\n• Called in at 7 PM or later: max 3 (unless surge agrees to more)\n• Last admit by 9:00 PM · Shift ends 10:00 PM\n• Standby: $500 · $250 per patient seen\n• PM hospitalist still sees ≥ 8 patients\n• PM hospitalist prioritizes lower complexity admits to surge\n• Ask surge how many patients they are willing to see\n• Surge cross-covers own patients until 10 PM</p></div>`:''}
-  <button class="reset-btn" style="margin-top:8px" onclick="resetPM()">↺ Start over</button>`;
-}
-
 
 
 
